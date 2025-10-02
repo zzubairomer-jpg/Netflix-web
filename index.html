@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mockflix — Netflix-style Demo</title>
+  <style>
+    :root{
+      --bg:#0b0b0b;
+      --card:#141414;
+      --muted:#bdbdbd;
+      --accent:#e50914;
+      --glass: rgba(255,255,255,0.06);
+      --max-width:1200px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,#071018 0%,var(--bg) 60%);
+      color:#fff;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.3;
+      padding-bottom:64px;
+    }
+
+    /* Top nav */
+    .nav{
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      height:68px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 24px;
+      z-index:30;
+      background:linear-gradient(180deg, rgba(11,11,11,0.85) 0%, rgba(11,11,11,0.3) 100%);
+      backdrop-filter: blur(6px);
+      border-bottom:1px solid rgba(255,255,255,0.03);
+    }
+    .nav .left {display:flex; align-items:center; gap:20px;}
+    .logo{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:700;
+      font-size:20px;
+      letter-spacing:1px;
+      color:var(--accent);
+      text-decoration:none;
+    }
+    .logo .mark{
+      width:40px;height:24px;background:var(--accent);border-radius:3px;
+      display:inline-block;
+    }
+    .nav a, .nav button {
+      color:#fff;
+      text-decoration:none;
+      background:none;
+      border:0;
+      font:inherit;
+      cursor:pointer;
+      opacity:0.95;
+    }
+    .nav .links{display:flex; gap:16px; color:var(--muted); font-size:14px}
+    .nav .right{display:flex; align-items:center; gap:12px}
+
+    .search{
+      background:var(--glass);
+      padding:6px 10px;
+      border-radius:4px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      color:var(--muted);
+      font-size:14px;
+    }
+    .search input{
+      background:transparent;border:0;color:#fff;outline:0;width:160px;
+    }
+    .signin{
+      background:var(--accent);
+      color:#fff;
+      border-radius:4px;
+      padding:8px 12px;
+      font-weight:600;
+      border:0;
+    }
+
+    /* Page container */
+    .container{
+      max-width:var(--max-width);
+      margin:92px auto 60px;
+      padding:0 20px;
+    }
+
+    /* Hero */
+    .hero{
+      position:relative;
+      margin-bottom:28px;
+      border-radius:8px;
+      overflow:hidden;
+      min-height:420px;
+      display:flex;
+      align-items:flex-end;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.75) 100%),
+        url("https://via.placeholder.com/1400x600?text=Featured+Show") center/cover no-repeat;
+    }
+    .hero .meta{
+      padding:28px;
+      max-width:760px;
+    }
+    .kicker{color:var(--accent); font-weight:700; margin-bottom:8px}
+    .title{font-size:40px; font-weight:800; margin:4px 0 8px}
+    .desc{color:var(--muted); margin-bottom:16px}
+    .hero .cta{display:flex; gap:12px}
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 16px;
+      border-radius:6px;
+      font-weight:700;
+      cursor:pointer;
+      border:0;
+    }
+    .btn.play{background:#fff;color:#000}
+    .btn.list{background:rgba(255,255,255,0.14);color:#fff}
+
+    /* Rows */
+    .row{
+      margin:18px 0 28px;
+    }
+    .row h3{margin:6px 10px; font-size:18px}
+    .strip{
+      position:relative;
+      display:flex;
+      align-items:center;
+    }
+    .rail{
+      display:flex;
+      gap:12px;
+      overflow-x:auto;
+      padding:10px;
+      scroll-behavior:smooth;
+      scrollbar-width:none;
+    }
+    .rail::-webkit-scrollbar{display:none}
+    .card{
+      min-width:160px;
+      width:160px;
+      border-radius:6px;
+      background:linear-gradient(180deg,#222, #151515);
+      overflow:hidden;
+      cursor:pointer;
+      transition:transform .18s ease, box-shadow .18s ease;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+    .card img{display:block;width:100%; height:240px; object-fit:cover}
+    .card .card-info{padding:8px;font-size:13px;color:var(--muted)}
+    .card:hover{transform:translateY(-8px); box-shadow:0 18px 30px rgba(0,0,0,0.6)}
+
+    .arrow{
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      background:linear-gradient(90deg, rgba(0,0,0,0.6), rgba(0,0,0,0.2));
+      border:0;
+      color:#fff;
+      width:44px;height:88px;
+      display:flex;align-items:center;justify-content:center;
+      cursor:pointer;border-radius:4px;
+      z-index:10;
+    }
+    .arrow.left{left:6px}
+    .arrow.right{right:6px}
+
+    /* Modal (simple) */
+    .modal{
+      position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+      background:rgba(0,0,0,0.75);z-index:60;padding:20px;
+    }
+    .modal.open{display:flex}
+    .modal .dialog{
+      width:min(900px,98%); background:#000; border-radius:8px; overflow:hidden;
+    }
+    .close{
+      display:block; padding:10px 12px; background:#111;color:#fff;border:0;width:100%;
+      text-align:right; font-weight:700; cursor:pointer;
+    }
+    .video-placeholder{
+      width:100%; height:480px; background:linear-gradient(90deg,#222,#000);
+      display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted);
+    }
+
+    /* Footer */
+    footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px;padding:30px 10px}
+
+    /* Responsive */
+    @media (max-width:800px){
+      .title{font-size:26px}
+      .hero{min-height:320px}
+      .card{min-width:120px;width:120px}
+      .card img{height:180px}
+      .nav .links{display:none}
+      .search input{width:90px}
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav" role="navigation" aria-label="Primary">
+    <div class="left">
+      <a class="logo" href="#">
+        <span class="mark" aria-hidden="true"></span>
+        Mockflix
+      </a>
+      <div class="links" aria-hidden="true">
+        <span>Home</span>
+        <span>TV Shows</span>
+        <span>Movies</span>
+        <span>My List</span>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="search" role="search" aria-label="Search movies">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2"/></svg>
+        <input id="searchInput" placeholder="Search" aria-label="Search input" />
+      </div>
+      <button class="signin" onclick="alert('This is a demo sign-in.')" aria-label="Sign in">Sign In</button>
+    </div>
+  </nav>
+
+  <main class="container" id="main">
+    <section class="hero" aria-label="Featured show">
+      <div class="meta">
+        <div class="kicker">TRENDING NOW</div>
+        <div class="title" id="heroTitle">The Mocked Night</div>
+        <div class="desc" id="heroDesc">An epic story about friendship, code, and midnight debugging. A handcrafted demo to show layout and interactions.</div>
+        <div class="cta">
+          <button class="btn play" id="playHero"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3v18l15-9L5 3z" fill="currentColor"/></svg> Play</button>
+          <button class="btn list" id="addList"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> My List</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rows will be injected here -->
+    <div id="rows"></div>
+
+    <footer>
+      This is a mockup for learning. Images are placeholders. Not affiliated with Netflix.
+    </footer>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="dialog" role="document">
+      <button class="close" id="closeModal">Close ✕</button>
+      <div class="video-placeholder" id="videoPlaceholder">Trailer player (demo)</div>
+    </div>
+  </div>
+
+  <script>
+    /* Sample data for rows (replace with your own images or API) */
+    const sampleRows = [
+      {title: 'Popular on Mockflix', items: genItems(12)},
+      {title: 'Because you watched "The Mocked Night"', items: genItems(10)},
+      {title: 'Trending', items: genItems(14)},
+      {title: 'Top Picks for You', items: genItems(8)}
+    ];
+
+    function genItems(n){
+      const arr = [];
+      for(let i=1;i<=n;i++){
+        arr.push({
+          id: 'm' + Math.floor(Math.random()*10000) + '-' + i,
+          title: 'Movie ' + i,
+          desc: 'Short description for movie ' + i,
+          img: `https://via.placeholder.com/300x450?text=Movie+${encodeURIComponent(i)}`
+        });
+      }
+      return arr;
+    }
+
+    const rowsEl = document.getElementById('rows');
+    function makeRow(rowData, idx){
+      const row = document.createElement('section');
+      row.className = 'row';
+      row.innerHTML = `
+        <h3>${escapeHtml(rowData.title)}</h3>
+        <div class="strip">
+          <button class="arrow left" aria-label="Scroll left" data-row="${idx}">‹</button>
+          <div class="rail" role="list" id="rail-${idx}">
+            ${rowData.items.map(it => `
+              <div class="card" role="listitem" tabindex="0" data-id="${it.id}" data-title="${escapeHtml(it.title)}" data-desc="${escapeHtml(it.desc)}">
+                <img loading="lazy" src="${it.img}" alt="${escapeHtml(it.title)} poster">
+                <div class="card-info">${escapeHtml(it.title)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <button class="arrow right" aria-label="Scroll right" data-row="${idx}">›</button>
+        </div>
+      `;
+      rowsEl.appendChild(row);
+    }
+
+    // Build rows
+    sampleRows.forEach((r, i) => makeRow(r, i));
+
+    // Arrow click handlers
+    rowsEl.addEventListener('click', (e) => {
+      const target = e.target.closest('.arrow');
+      if(!target) return;
+      const idx = target.dataset.row;
+      const rail = document.getElementById('rail-' + idx);
+      const direction = target.classList.contains('left') ? -1 : 1;
+      // amount: 80% of visible width
+      const amount = Math.round(rail.clientWidth * 0.8) * direction;
+      rail.scrollBy({left: amount, behavior: 'smooth'});
+    });
+
+    // Card interactions: open modal "trailer"
+    rowsEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.card');
+      if(!card) return;
+      openModal(card.dataset.title, card.dataset.desc);
+    });
+
+    // Keyboard accessibility for cards
+    rowsEl.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter'){
+        const card = e.target.closest('.card');
+        if(card) openModal(card.dataset.title, card.dataset.desc);
+      }
+    });
+
+    // Modal logic
+    const modal = document.getElementById('modal');
+    const closeModalBtn = document.getElementById('closeModal');
+    const videoPlaceholder = document.getElementById('videoPlaceholder');
+    function openModal(title, desc){
+      videoPlaceholder.textContent = `Trailer demo for "${title}" — ${desc}`;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden','false');
+      // trap focus (very simple)
+      closeModalBtn.focus();
+    }
+    function closeModal(){
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+    }
+    closeModalBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if(e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    // Simple hero play
+    document.getElementById('playHero').addEventListener('click', () => {
+      openModal(document.getElementById('heroTitle').textContent, document.getElementById('heroDesc').textContent);
+    });
+
+    // Search (very simple client-side filter)
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('.card').forEach(card => {
+        const title = card.dataset.title.toLowerCase();
+        card.style.display = title.includes(q) ? '' : 'none';
+      });
+    });
+
+    // Utility to escape HTML in strings
+    function escapeHtml(s){
+      return (s+'').replace(/[&<>"']/g, function(m){
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+      });
+    }
+
+    // Optional: set hero from first item of first row
+    (function setHeroFromData(){
+      try{
+        const firstRow = sampleRows[0];
+        if(firstRow && firstRow.items && firstRow.items[0]){
+          const f = firstRow.items[0];
+          document.getElementById('heroTitle').textContent = f.title;
+          document.getElementById('heroDesc').textContent = f.desc;
+          document.querySelector('.hero').style.background = `linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.75) 100%), url('${f.img}') center/cover no-repeat`;
+        }
+      }catch(e){}
+    })();
+  </script>
+</body>
+</html>
